@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import * as ExpoLinking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,6 +25,7 @@ import type { WebViewErrorEvent } from 'react-native-webview/lib/WebViewTypes';
 import { nativeSpeechCapabilityScript } from '@/lib/speech/protocol';
 import { nativeSpeechEnabled, useNativeSpeechBridge } from '@/lib/speech/use-native-speech-bridge';
 import { useAuthStore } from '@/stores/auth';
+import { useAppSettingsStore } from '@/stores/app-settings';
 import { WTT_API_URL } from '@/lib/api/base-url';
 import { LaunchLink } from '@/lib/navigation/launch-link';
 import { authResumeUrl } from '@/lib/navigation/auth-entry';
@@ -425,6 +426,22 @@ function mapDeepLinkToWebUrl(rawUrl: string | null, webBaseUrl: string): string 
 }
 
 export default function WttWebViewScreen() {
+  const navigation = useRootNavigationState();
+  const loaded = useAppSettingsStore((s) => s.loaded);
+  const load = useAppSettingsStore((s) => s.load);
+  const consent = useAppSettingsStore((s) => s.privacyConsentAccepted);
+  const authLoading = useAuthStore((s) => s.isLoading);
+
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+
+  if (!navigation?.key || !loaded || authLoading) return null;
+  if (!consent) return <Redirect href={'/(auth)/privacy-consent' as never} />;
+  return <WebViewContent />;
+}
+
+function WebViewContent() {
   const webViewRef = useRef<WebView>(null);
   const { handleSpeechMessage } = useNativeSpeechBridge(webViewRef);
   const nativeToken = useAuthStore((s) => s.token);
