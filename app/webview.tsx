@@ -307,6 +307,11 @@ function mapNativePathToWebUrl(
   webBaseUrl: string,
 ): string | null {
   const path = String(pathname || '').replace(/^\/+|\/+$/g, '');
+  if (path === 'bot' || (['mobile/feed', 'webview', ''].includes(path) && routeParam(params, 'bot') === '1')) {
+    return authResumeUrl(appendMobileParams(webBaseUrl, '/mobile/feed', {
+      bot: '1', bot_id: routeParam(params, 'bot_id'), run_id: routeParam(params, 'run_id'),
+    }), new URL(webBaseUrl).origin);
+  }
   if (!path || path === 'webview') {
     const topicId = routeParam(params, 'topic_id');
     const taskId = routeParam(params, 'task_id');
@@ -373,6 +378,12 @@ function mapDeepLinkToWebUrl(rawUrl: string | null, webBaseUrl: string): string 
     const route = (parts[0] || 'feed').toLowerCase();
     const subRoute = (parts[1] || '').toLowerCase();
     const id = parts[1] || parsed.searchParams.get('id') || '';
+    if (route === 'bot' || (route === 'mobile' && subRoute === 'feed' && parsed.searchParams.get('bot') === '1')) {
+      const target = new URL('/mobile/feed', webBaseUrl);
+      target.search = parsed.search;
+      target.searchParams.set('bot', '1');
+      return authResumeUrl(target.href, target.origin);
+    }
     const agentId =
       parsed.searchParams.get('agent_id') || parsed.searchParams.get('agentId') || undefined;
 

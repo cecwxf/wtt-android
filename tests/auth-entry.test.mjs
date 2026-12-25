@@ -18,6 +18,13 @@ test('login resumes a fixed WTT workspace route and drops unexpected credentials
   assert.equal(authResumeUrl(origin + '/mobile/workspaces/hosts?workspace=project&source=ios', origin),
     origin + '/mobile/workspaces/hosts?source=ios');
 });
+test('resume only Bot identifiers, never an approval instruction', () => {
+  const id = '094be780-1672-4d13-b506-76d8d015120a';
+  const link = origin + '/mobile/feed?bot=1&bot_id=' + id + '&run_id=' + id;
+  assert.equal(authResumeUrl(link + '&approve=1', origin), link);
+  assert.equal(authResumeUrl(link + '&bot_id=' + id, origin), null);
+  assert.equal(authResumeUrl(origin + '/mobile/feed?bot=1&bot_id=bad', origin), null);
+});
 test('login cannot resume a foreign site, OAuth page, preview or duplicate route parameters', () => {
   for (const value of [undefined, origin + '.evil.test/mobile/feed', 'http://www.ultraspace.ai/mobile/feed',
     origin + '/native-login?request=secret', origin + '/mobile/feed#secret',
